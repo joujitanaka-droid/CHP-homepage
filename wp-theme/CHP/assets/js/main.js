@@ -14,8 +14,6 @@
    ======================================================== */
 // CHP単価マスターから公開用ファイルへ連動した新しい価格表（公開CSV）
 const SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTXePcIJ6odT24yYOkSvZSf6NrInk_oTjA4sGqNkObxzs3ZGOcKpl6rPOjKY8xW2rmsuLQ7IGlZxWKPI/pub?gid=1020058166&single=true&output=csv';
-// 新しい公開データに問題がある場合だけ旧価格表へフォールバック（移行後に撤去）
-const FALLBACK_SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSBfDH58b_jX1ElHjiHijoJGOKXL3VuyQteE0wfLjK7ATQkv-A-PzkbQ8h1-S-i-91H-1dJxvQuttuH/pub?gid=766720699&single=true&output=csv';
 // 例: 'https://docs.google.com/spreadsheets/d/1ABCxyz123/pub?output=csv'
 
 
@@ -195,13 +193,7 @@ async function loadPricesFromSheet() {
       return rows;
     };
 
-    let rows;
-    try {
-      rows = await fetchPriceRows(SPREADSHEET_CSV_URL);
-    } catch (primaryError) {
-      console.warn('[価格表] 新公開データを取得できず旧価格表を使用:', primaryError);
-      rows = await fetchPriceRows(FALLBACK_SPREADSHEET_CSV_URL);
-    }
+    const rows = await fetchPriceRows(SPREADSHEET_CSV_URL);
 
     container.innerHTML =
       `<div class="price-cards">${renderPriceCards(rows)}</div>` +
