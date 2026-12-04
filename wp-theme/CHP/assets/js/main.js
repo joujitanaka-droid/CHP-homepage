@@ -12,7 +12,9 @@
      4. 表示されたURLをコピーして下記に貼り付ける
 
    ======================================================== */
-// CHP単価マスターから公開用ファイルへ連動した新しい価格表（公開CSV）
+// CHPの価格公開専用ファイル（公開CSVに更新遅延があるため、閲覧公開後は直接取得を優先）
+const SPREADSHEET_LIVE_CSV_URL = 'https://docs.google.com/spreadsheets/d/1qFseioIsMgxJI0QrZ902QooBnNxDjcIJ64DkxUxFiiQ/gviz/tq?tqx=out:csv&gid=1020058166&headers=1';
+// 自動再公開データは移行期間の予備経路。更新遅延の可能性あり。
 const SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTXePcIJ6odT24yYOkSvZSf6NrInk_oTjA4sGqNkObxzs3ZGOcKpl6rPOjKY8xW2rmsuLQ7IGlZxWKP/pub?gid=1020058166&single=true&output=csv';
 // 例: 'https://docs.google.com/spreadsheets/d/1ABCxyz123/pub?output=csv'
 
@@ -193,7 +195,14 @@ async function loadPricesFromSheet() {
       return rows;
     };
 
-    const rows = await fetchPriceRows(SPREADSHEET_CSV_URL);
+    let rows;
+    try {
+      rows = await fetchPriceRows(SPREADSHEET_LIVE_CSV_URL);
+    } catch (directError) {
+      // Googleのファイル共有が「リンクを知っている全員：閲覧者」になるまでの予備経路
+      console.warn('[価格表] 直接データ取得に失敗。公開CSVを利用（更新遅延の可能性）:', directError);
+      rows = await fetchPriceRows(SPREADSHEET_CSV_URL);
+    }
 
     container.innerHTML =
       `<div class="price-cards">${renderPriceCards(rows)}</div>` +
