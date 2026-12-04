@@ -20,7 +20,7 @@ function chp_enqueue_styles() {
         'chp-main-script',
         get_stylesheet_directory_uri() . '/assets/js/main.js',
         [],
-        '1.0.0',
+        filemtime(get_stylesheet_directory() . '/assets/js/main.js'),
         true  // フッターで読み込み
     );
 }
