@@ -12,7 +12,10 @@
      4. 表示されたURLをコピーして下記に貼り付ける
 
    ======================================================== */
-const SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSBfDH58b_jX1ElHjiHijoJGOKXL3VuyQteE0wfLjK7ATQkv-A-PzkbQ8h1-S-i-91H-1dJxvQuttuH/pub?gid=766720699&single=true&output=csv';
+// CHP単価マスターから公開用ファイルへ連動した新しい価格表（公開CSV）
+const SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTXePcIJ6odT24yYOkSvZSf6NrInk_oTjA4sGqNkObxzs3ZGOcKpl6rPOjKY8xW2rmsuLQ7IGlZxWKPI/pub?gid=1020058166&single=true&output=csv';
+// 新しい公開データに問題がある場合だけ旧価格表へフォールバック（移行後に撤去）
+const FALLBACK_SPREADSHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSBfDH58b_jX1ElHjiHijoJGOKXL3VuyQteE0wfLjK7ATQkv-A-PzkbQ8h1-S-i-91H-1dJxvQuttuH/pub?gid=766720699&single=true&output=csv';
 // 例: 'https://docs.google.com/spreadsheets/d/1ABCxyz123/pub?output=csv'
 
 
@@ -81,6 +84,7 @@ function renderPriceCards(rows) {
   return rows.map(row => {
     const name  = escapeHtml(row['品目']   || '');
     const price = escapeHtml(row['買取価格'] || '');
+    const displayedPrice = price === '時価' ? price : (price ? price + '円' : '要確認');
     const unit  = escapeHtml(row['単位']   || 'kg');
     const note  = escapeHtml(row['備考']   || '');
 
@@ -89,7 +93,7 @@ function renderPriceCards(rows) {
       <div class="price-card">
         <div class="price-card__name">${name}</div>
         <div class="price-card__price-wrap">
-          <span class="price-card__price">${price ? price + '円' : '要確認'}</span>
+          <span class="price-card__price">${displayedPrice}</span>
           <span class="price-card__unit">/ ${unit}</span>
         </div>
         ${note ? `<div class="price-card__note">${note}</div>` : ''}
@@ -108,6 +112,7 @@ function renderPriceTable(rows) {
   const tbody = rows.map(row => {
     const name  = escapeHtml(row['品目']   || '');
     const price = escapeHtml(row['買取価格'] || '');
+    const displayedPrice = price === '時価' ? price : (price ? price + '円' : '要確認');
     const unit  = escapeHtml(row['単位']   || 'kg');
     const date  = escapeHtml(row['更新日'] || '');
     const note  = escapeHtml(row['備考']   || '');
@@ -115,7 +120,7 @@ function renderPriceTable(rows) {
     return `
       <tr>
         <td><strong>${name}</strong></td>
-        <td class="price-cell">${price ? price + '円' : '要確認'}</td>
+        <td class="price-cell">${displayedPrice}</td>
         <td>${unit}</td>
         <td>${date}</td>
         <td class="note-cell">${note}</td>
@@ -177,14 +182,26 @@ async function loadPricesFromSheet() {
   }
 
   try {
-    // Googleサーバー側のキャッシュを回避するためタイムスタンプを付与
-    const url = `${SPREADSHEET_CSV_URL}&t=${Date.now()}`;
-    const res = await fetch(url, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    // Google公開CSVの応答を検証してから画面に表示する
+    const fetchPriceRows = async (csvUrl) => {
+      const url = `${csvUrl}&t=${Date.now()}`;
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = parseCSV(await res.text());
+      if (!rows.length || !Object.prototype.hasOwnProperty.call(rows[0], '品目') ||
+          !Object.prototype.hasOwnProperty.call(rows[0], '買取価格')) {
+        throw new Error('CSV形式または見出しが不正です');
+      }
+      return rows;
+    };
 
-    const csv  = await res.text();
-    const rows = parseCSV(csv);
-    if (!rows.length) throw new Error('行データなし');
+    let rows;
+    try {
+      rows = await fetchPriceRows(SPREADSHEET_CSV_URL);
+    } catch (primaryError) {
+      console.warn('[価格表] 新公開データを取得できず旧価格表を使用:', primaryError);
+      rows = await fetchPriceRows(FALLBACK_SPREADSHEET_CSV_URL);
+    }
 
     container.innerHTML =
       `<div class="price-cards">${renderPriceCards(rows)}</div>` +
