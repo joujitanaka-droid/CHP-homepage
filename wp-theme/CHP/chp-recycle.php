@@ -12,9 +12,9 @@ $tel = 'tel:0756002874';
 $hours = '7:30〜18:00';
 $closed = '日曜定休';
 $meta = [
- 'top'=>['京都府城陽市の金属スクラップ買取・定期回収｜株式会社CHP','京都府城陽市で鉄くず・銅・電線・アルミ・ステンレス・小型家電を現金買取。持ち込み、出張査定、工場や工事現場の定期回収に対応。品目別の買取価格を確認し、LINEで写真査定を依頼できます。'],
- 'prices'=>['金属スクラップ買取価格と概算計算｜京都府城陽市の株式会社CHP','鉄・銅・アルミ・ステンレス・電線などの買取単価と更新日を確認。重さから買取金額の目安を計算し、城陽市の金属リサイクルセンターへ電話・LINEで相談できます。'],
- 'corporate'=>['工場・工事現場の金属スクラップ買取と定期回収｜京都府城陽市の株式会社CHP','工場の端材や電気工事の余った電線、倉庫整理で出る機械などの金属買取。定期回収・スポット回収・コンテナ設置を城陽市の株式会社CHPにご相談ください。']
+ 'top'=>['京都の金属買取・鉄くずの持ち込み｜城陽市の株式会社CHP','京都府城陽市で鉄くず・銅・電線・アルミ・ステンレスを現金買取。持ち込みは月〜土曜の7:30〜18:00、日曜定休です。京都府内の工場や工事現場からの定期回収・大口買取は、品目と量に応じてご相談ください。'],
+ 'prices'=>['京都・城陽の金属買取価格｜鉄・銅・電線・アルミの単価｜株式会社CHP','城陽市の金属リサイクルセンターの買取価格表です。鉄くず、ピカ銅、並銅、電線、アルミ、ステンレスなどの単価と更新日を確認し、重さから買取額の目安を計算できます。'],
+ 'corporate'=>['京都のスクラップ回収｜工場の定期回収・大口買取｜株式会社CHP','京都府内の工場・工事現場で出る鉄やアルミの端材、電線、機械設備などを査定。品目と量に応じて、定期回収や単発の大口買取、コンテナ設置のご相談を承ります。']
 ];
 [$title,$description]=$meta[$chp_page];
 $is_top=$chp_page==='top';
@@ -53,11 +53,65 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
 <meta property="og:description" content="<?=esc_attr($description)?>">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="株式会社CHP 金属リサイクルセンター">
+<meta property="og:url" content="<?=$is_top ? $home : ($is_corp ? $corp : $price)?>">
 <meta property="og:image" content="<?=$media?>copper.webp">
 <meta name="theme-color" content="#082545">
 <?php if ($is_top): ?><link rel="preload" as="image" href="<?=$media?>copper.webp"><?php endif; ?>
-<?php if (!$preview && $is_top): ?>
-<script type="application/ld+json"><?=wp_json_encode(['@context'=>'https://schema.org','@type'=>'LocalBusiness','name'=>'株式会社CHP 金属リサイクルセンター','url'=>home_url('/'),'telephone'=>'+81-75-600-2874','address'=>['@type'=>'PostalAddress','postalCode'=>'610-0121','addressRegion'=>'京都府','addressLocality'=>'城陽市','streetAddress'=>'寺田金尾60-6','addressCountry'=>'JP'],'hasMap'=>$map,'image'=>get_stylesheet_directory_uri().'/assets/images/logo.png'],JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?></script>
+<?php if (!$preview):
+$root = home_url('/');
+$page_url = $is_top ? $root : home_url($is_corp ? '/corporate/' : '/prices/');
+$business = [
+    '@type'=>'LocalBusiness', '@id'=>$root.'#business',
+    'name'=>'株式会社CHP 金属リサイクルセンター', 'legalName'=>'株式会社CHP',
+    'url'=>$root, 'telephone'=>'+81-75-600-2874',
+    'logo'=>get_stylesheet_directory_uri().'/assets/images/logo.png',
+    'image'=>get_stylesheet_directory_uri().'/assets/images/copper.webp',
+    'address'=>[
+        '@type'=>'PostalAddress', 'postalCode'=>'610-0121', 'addressRegion'=>'京都府',
+        'addressLocality'=>'城陽市', 'streetAddress'=>'寺田金尾60-6', 'addressCountry'=>'JP'
+    ],
+    'hasMap'=>$map,
+    'geo'=>['@type'=>'GeoCoordinates', 'latitude'=>34.8476305, 'longitude'=>135.7646817],
+    'openingHoursSpecification'=>[[
+        '@type'=>'OpeningHoursSpecification',
+        'dayOfWeek'=>['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+        'opens'=>'07:30', 'closes'=>'18:00'
+    ]]
+];
+$site = [
+    '@type'=>'WebSite', '@id'=>$root.'#website', 'url'=>$root, 'inLanguage'=>'ja',
+    'name'=>$business['name'], 'alternateName'=>'株式会社CHP',
+    'publisher'=>['@id'=>$business['@id']]
+];
+$webpage = [
+    '@type'=>'WebPage', '@id'=>$page_url.'#webpage', 'url'=>$page_url,
+    'name'=>$title, 'description'=>$description, 'inLanguage'=>'ja',
+    'isPartOf'=>['@id'=>$site['@id']], 'about'=>['@id'=>$business['@id']]
+];
+$graph = [$business, $site];
+if (!$is_top) {
+    $webpage['breadcrumb'] = ['@id'=>$page_url.'#breadcrumb'];
+    $graph[] = [
+        '@type'=>'BreadcrumbList', '@id'=>$page_url.'#breadcrumb',
+        'itemListElement'=>[
+            ['@type'=>'ListItem', 'position'=>1, 'name'=>'ホーム', 'item'=>$root],
+            ['@type'=>'ListItem', 'position'=>2, 'name'=>$is_corp ? '法人のお客様' : '買取価格', 'item'=>$page_url]
+        ]
+    ];
+}
+if ($is_corp) {
+    $webpage['mainEntity'] = ['@id'=>$page_url.'#pickup'];
+    $graph[] = [
+        '@type'=>'Service', '@id'=>$page_url.'#pickup', 'url'=>$page_url,
+        'name'=>'工場・工事現場の金属スクラップ回収', 'description'=>$description,
+        'provider'=>['@id'=>$business['@id']],
+        'areaServed'=>['@type'=>'AdministrativeArea', 'name'=>'京都府']
+    ];
+}
+$graph[] = $webpage;
+?>
+<script type="application/ld+json"><?=wp_json_encode(['@context'=>'https://schema.org','@graph'=>$graph], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)?></script>
 <?php endif; ?>
 <?php wp_head(); ?>
 <style>
@@ -106,12 +160,12 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
  <p class="fine" id="quote-note" role="status">買取価格は相場や品物の状態によって変わります。品目を選ぶと概算を計算できます。</p>
 </section>
 <section class="tint" id="items"><div class="wrap block">
- <h2>買取品目と回収のご案内</h2>
+ <h2>京都・城陽の金属買取と出張回収</h2>
  <div class="duo">
   <article class="audience"><div class="scene factory" role="img" aria-label="工場の金属端材のイメージ"></div><div>
    <h3><?=$ico('factory')?>工場・工事現場の金属</h3>
-   <p>鉄の端材、アルミ、銅、真鍮、電線、モーター、機械設備など。定期回収やコンテナ設置もご相談いただけます。</p>
-   <a class="textlink" href="<?=$corp?>">法人の回収方法と見積もり</a></div>
+   <p>鉄やアルミの端材、銅、真鍮、電線、モーターなどを買い取ります。京都府内の出張回収は、品目と量に応じてご相談ください。</p>
+   <a class="textlink" href="<?=$corp?>">工場の定期回収・大口買取の見積もり</a></div>
   </article>
   <article class="audience"><div class="scene house" role="img" aria-label="自転車と家庭の小型家電のイメージ"></div><div>
    <h3><?=$ico('home')?>ご家庭の金属製品・家電</h3>
@@ -126,7 +180,7 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
 <div class="pageintro"><div class="wrap">
  <p><a href="<?=$home?>">ホーム</a>　/　買取価格</p>
  <h1>金属スクラップの買取価格</h1>
- <p>品目を選んで重さを入れると、買取金額の目安がわかります。</p>
+ <p>京都府城陽市の金属リサイクルセンターの買取価格です。品目を選び、重さを入力すると概算がわかります。</p>
  <a class="biz-direct" href="<?=$corp?>#inquiry"><?=$ico('truck')?> 定期回収・大口買取の見積もり相談</a>
 </div></div>
 <section id="price-section" class="wrap priceblock">
@@ -142,15 +196,24 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
  <p class="fine">品目ごとに単価の更新日が異なります。相場、汚れ、異物の混在、回収条件で金額は変わります。お持ち込み前に当日の単価をご確認ください。</p>
  <p class="aside-link"><a class="textlink" href="<?=$corp?>"><?=$ico('truck')?>大量の持ち込み・定期回収のご相談</a></p>
 </section>
+<section class="tint" id="price-guide"><div class="wrap block">
+ <h2>買取価格表の見方</h2>
+ <dl class="types">
+  <dt>鉄くず・アルミ・ステンレス</dt><dd>鉄くずは「鉄」の欄をご覧ください。異なる金属をまとめて売るときは、種類ごとに重さを入力し、それぞれの概算額を足してください。</dd>
+  <dt>銅・電線・ケーブル</dt><dd>ピカ銅と並銅では単価が異なります。被覆付きの電線は「電線・ケーブル」「VA線」「一本線」など、種類によって査定が変わります。判断に迷う場合は、全体と表面の印字が分かる写真をお送りください。</dd>
+  <dt>単価・時価</dt><dd>「円/kg」は1kgあたりの買取価格です。「時価」の品物は状態を確認して個別に査定します。工場や工事現場での回収をご希望の場合は、所在地とおおよその量もお知らせください。</dd>
+ </dl>
+ <p class="aside-link"><a class="textlink" href="<?=$corp?>">京都府内のスクラップ回収の条件を見る</a></p>
+</div></section>
 <?php else: ?>
 <section class="company"><div class="wrap company-in">
  <div><p class="path"><a href="<?=$home?>">ホーム</a>　/　法人のお客様</p>
  <h1>工場・工事現場の<br>金属スクラップ回収</h1>
- <p>毎月出る端材から、設備の入れ替えで出る機械まで。<br>品目とおおよその量、所在地をお知らせください。</p>
+ <p>京都府内の出張回収は、品目と量に応じてご相談ください。<br>毎月出る端材から、設備の入れ替えで出る機械まで査定します。</p>
  <div class="actions"><a href="#inquiry" class="btn orange"><?=$ico('truck')?>回収の見積もり相談</a><a class="btn outline" href="<?=$price?>"><?=$ico('tag')?>買取価格を見る</a></div></div>
  <div class="scene factory" role="img" aria-label="工場でまとめた金属のイメージ"><span>回収品のイメージ</span></div>
 </div></section>
-<section class="wrap block service"><h2>回収方法を選ぶ</h2>
+<section class="wrap block service"><h2>定期回収・単発の回収と持ち込み</h2>
  <div class="methods">
  <?php foreach([['定期回収','毎週・毎月など、工場で端材が出るペースに合わせて回収日を調整します。'],['スポット回収','設備の更新、倉庫の整理、工事の完了など、一度にまとまった量が出るときに。'],['コンテナ設置','工場内でスクラップを保管し、満杯になったら回収。設置場所とサイズをご相談ください。'],['持ち込み','自社便で城陽のセンターへ。大型の設備や大量の持ち込みは、事前にご連絡ください。']] as [$name,$body]): ?>
  <article><h3><?=$name?></h3><p><?=$body?></p><a class="textlink" href="#inquiry" data-method="<?=$name?>"><?=$name?>を相談する</a></article>
@@ -170,6 +233,12 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
 <div class="actions"><button type="button" class="btn navy" data-copy="draft"><?=$ico('copy')?>相談文をコピー</button><a href="<?=$line?>" target="_blank" rel="noopener" class="btn green" data-line><?=$ico('chat')?>LINEを開く</a></div>
 <small role="status" class="feedback">このページから自動送信されることはありません。</small>
 </div></div></section>
+<section class="wrap block faq" id="pickup-guide">
+ <h2>工場・工事現場からのよくあるご相談</h2>
+ <details open><summary>京都府内なら、どこまで回収に来てもらえますか？</summary><p>京都府内では、金属の種類と量に応じて出張回収のご相談を承ります。まずは工場や現場の市区町村と、何がどれくらいあるかをお知らせください。搬出経路や積み込みの条件も確認し、回収の可否と費用の有無をご案内します。自社便での<a href="#access">持ち込み先は城陽市寺田金尾</a>です。</p></details>
+ <details><summary>毎月出る端材の重さが分かりません。定期回収の相談はできますか？</summary><p>例えば「鉄の切断材が毎月、台車に2台分」「アルミの端材が週に3箱」のように、容器の大きさや数と、たまるまでの期間をお伝えください。置き場の写真があると、回収の頻度やコンテナの設置について相談しやすくなります。<a href="#inquiry">定期回収の相談文を作る</a></p></details>
+ <details><summary>電気工事で余った電線を、現場の引き渡し前に売りたいのですが？</summary><p>一度だけの回収は「スポット回収」をお選びください。電線の種類や巻き数、回収希望日、車を横付けできるかを添えてご相談ください。単価の目安は<a href="<?=$price?>">電線・ケーブルの買取価格表</a>で確認できます。</p></details>
+</section>
 <?php endif; ?>
 <?php if ($is_top): ?>
 <section class="wrap block faq" id="visit">
@@ -177,7 +246,7 @@ $brand='<span class="brand"><span class="symbol"><img src="'.$media.'logo.png" w
  <details><summary>初めて持ち込みます。どこに行けばいいですか？</summary><p>京都府城陽市寺田金尾60-6の金属リサイクルセンターへお越しください。買取できるか不安なものは、出発前に写真をお送りください。現物を確認して査定し、金額にご納得いただけたら現金でお支払いします。<a href="#access">持ち込み先を確認する</a></p></details>
  <details><summary>重くて運べない機械も見てもらえますか？</summary><p>出張査定をご相談いただけます。品物の全体写真、大きさ、設置場所の市区町村、搬出経路をお知らせください。お伺いできるか、費用がかかるかを確認します。</p></details>
  <details><summary>何の金属か分かりません。さびや油汚れがあっても売れますか？</summary><p>材質が分からなくても、さびや油汚れがあっても査定できます。全体と気になる部分の写真をLINEでお送りください。状態や付着物によって、買取の可否や金額が変わります。</p></details>
- <details><summary>工場で毎月出る端材を回収してもらえますか？</summary><p>量や頻度に合わせて定期回収を承ります。コンテナの設置も可能です。<a href="<?=$corp?>#inquiry">定期回収を相談する</a></p></details>
+ <details><summary>工場で毎月出る端材を回収してもらえますか？</summary><p>京都府内の工場から出る端材は、品目と量に応じて定期回収のご相談を承ります。ご希望の頻度やコンテナの設置場所もお知らせください。<a href="<?=$corp?>#inquiry">定期回収を相談する</a></p></details>
 </section>
 <?php endif; ?>
 <section id="line-section" class="contact">
